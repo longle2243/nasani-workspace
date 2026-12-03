@@ -2,6 +2,7 @@ const STORE_KEY="webQuoteDataV2";
 const THEME_STORE_KEY="fnbQuotePresentationThemeV1";
 const DATA_FILE="fnb_quote_presentation-3.json";
 const THEMES=["default","verdelo-inspired"];
+const HOSTING_VAT_MULTIPLIER=1.08;
 let DEFAULTS;
 let data;
 let currentTheme="default";
@@ -16,6 +17,8 @@ let activePricingCategory="design";
 let activeDemo="";
 let activeDemoDevice="desktop";
 let demoReturnFocus=null;
+let hostingPackageOptions=null;
+let hostingPackageLoadError="";
 const $=id=>document.getElementById(id);
 function initializeTheme(){
  try{
@@ -74,6 +77,72 @@ function refreshDataStatus(){
  }
 }
 function pctNum(s){const n=parseFloat(String(s).replace(",","."));return isNaN(n)?0:n}
+function hostingStorageCapacity(name){
+ const match=String(name).match(/([\d.,]+)\s*(GB|TB)\b/i);
+ if(!match)return null;
+ const size=Number(match[1].replace(",","."))*(match[2].toUpperCase()==="TB"?1000:1);
+ return Number.isFinite(size)?size:null;
+}
+function renderHostingPackages(){
+ const list=$("hostingPackageList");
+ if(!list)return;
+ if(hostingPackageLoadError){
+  list.innerHTML=`<p class="hosting-package-message">${escapeHTML(hostingPackageLoadError)}</p>`;
+  return;
+ }
+ if(!hostingPackageOptions){
+  list.innerHTML='<p class="hosting-package-message">Đang tải bảng giá Hosting…</p>';
+  return;
+ }
+ if(!hostingPackageOptions.length){
+  list.innerHTML='<p class="hosting-package-message">Chưa có gói Hosting được cấu hình.</p>';
+  return;
+ }
+ list.innerHTML=hostingPackageOptions.map(plan=>
+  `<div class="hosting-package-row" role="listitem"><span>${escapeHTML(plan.storage)}</span><strong>${money(plan.annualPrice)}</strong></div>`
+ ).join("");
+}
+async function loadHostingPackages(){
+ try{
+  const [incomeResponse,hostingResponse]=await Promise.all([
+   fetch("../income/config.json"),
+   fetch("./data/hosting-data.json")
+  ]);
+  if(!incomeResponse.ok)throw new Error("Không tải được INCOME/config.json (HTTP "+incomeResponse.status+").");
+  if(!hostingResponse.ok)throw new Error("Không tải được data/hosting-data.json (HTTP "+hostingResponse.status+").");
+  const [incomeConfig,hostingData]=await Promise.all([incomeResponse.json(),hostingResponse.json()]);
+  if(!Array.isArray(incomeConfig.hostingOptions)||incomeConfig.hostingOptions.some(plan=>!plan||typeof plan.name!=="string"||!plan.name.trim()||!Number.isFinite(plan.price)||plan.price<0)){
+   throw new Error("Dữ liệu gói Hosting trong INCOME không hợp lệ.");
+  }
+  if(!Array.isArray(hostingData.groups)||hostingData.groups.some(group=>!group||!Array.isArray(group.plans)||group.plans.some(plan=>!plan||typeof plan.name!=="string"||!Number.isFinite(plan.yearlyPrice)||plan.yearlyPrice<0))){
+   throw new Error("Dữ liệu gói Hosting chi tiết không hợp lệ.");
+  }
+  const packagesByCapacity=new Map();
+  incomeConfig.hostingOptions.forEach((plan,index)=>{
+   const capacity=hostingStorageCapacity(plan.name);
+   if(capacity===null||capacity<3)return;
+   packagesByCapacity.set(capacity,{
+    storage:plan.name.trim(),annualPrice:Math.round(plan.price*HOSTING_VAT_MULTIPLIER),index,capacity
+   });
+  });
+  let nextIndex=incomeConfig.hostingOptions.length;
+  for(const group of hostingData.groups){
+   for(const plan of group.plans){
+    const capacity=hostingStorageCapacity(plan.storage);
+    if(capacity===null)throw new Error("Không xác định được dung lượng gói "+plan.name+".");
+    if(capacity<3)continue;
+    const existing=packagesByCapacity.get(capacity);
+    const details={storage:plan.storage,annualPrice:plan.yearlyPrice,index:existing?.index??nextIndex++,capacity};
+    packagesByCapacity.set(capacity,details);
+   }
+  }
+  hostingPackageOptions=[...packagesByCapacity.values()].sort((a,b)=>a.capacity-b.capacity||a.index-b.index);
+ }catch(error){
+  hostingPackageLoadError="Không tải được dữ liệu gói Hosting: "+error.message;
+  console.error("Không thể tải dữ liệu gói Hosting:",error);
+ }
+ renderHostingPackages();
+}
 function installments(price){
  // Tính tiền theo %; đợt cuối lấy phần còn lại để tổng luôn khớp giá gói.
  const pcts=data.payments.map(p=>pctNum(p.pct));
@@ -126,7 +195,8 @@ function render(anim){
  const inst=installments(pkg.price);
  $("payPkgLine").textContent="Gói "+pkg.name+" · "+money(pkg.price)+" (chưa gồm tên miền, hosting)";
  $("payPills").innerHTML=data.packages.map((p,i)=>`<button class="pill ${i===data.selected?"active":""}" data-package-select="${i}">${escapeHTML(p.name)}</button>`).join("");
- $("paymentRows").innerHTML=data.payments.map((p,i)=>`<div class="payitem" style="--i:${i}"><div class="pct">${escapeHTML(p.pct)}</div><strong data-v="${inst.amounts[i]}">${money(inst.amounts[i])}</strong><span>${escapeHTML(p.name)}</span><p style="font-size:11px;color:#c8d4e7;margin:7px 0 0">${escapeHTML(p.desc)}</p></div>`).join("");
+ $("paymentRows").innerHTML=data.payments.map((p,i)=>`<div class="payitem${i===1?" hosting-package-payitem":""}" style="--i:${i}"><div class="pct">${escapeHTML(p.pct)}</div>${i===1?`<span>${escapeHTML(p.name)}</span><p style="font-size:11px;color:#c8d4e7;margin:7px 0 0">${escapeHTML(p.desc)}</p><div class="hosting-package-labels" aria-hidden="true"><span>Dung lượng</span><span>1 năm · đã gồm VAT 8%</span></div><div class="hosting-package-list" id="hostingPackageList" role="list" aria-label="Danh sách gói Hosting"></div>`:`<strong data-v="${inst.amounts[i]}">${money(inst.amounts[i])}</strong><span>${escapeHTML(p.name)}</span><p style="font-size:11px;color:#c8d4e7;margin:7px 0 0">${escapeHTML(p.desc)}</p>`}</div>`).join("");
+ renderHostingPackages();
  $("payTotal").textContent=money(inst.total);
  if(anim){document.querySelectorAll("#paymentRows strong[data-v]").forEach(el=>countUp(el,Number(el.dataset.v)));countUp($("payTotal"),inst.total)}
  $("payWarn").textContent=Math.abs(inst.sum-100)<0.001?"":"Lưu ý: tổng tỷ lệ các đợt đang là "+inst.sum+"%, cần bằng 100%.";
@@ -577,3 +647,4 @@ async function loadDefaults(){
  }
 }
 loadDefaults();
+loadHostingPackages();

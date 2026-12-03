@@ -24,7 +24,7 @@
       <section class="metrics" aria-label="Tổng quan tính lương">
         <article class="metric metric-primary"><span>Lương dự tính thực nhận</span><strong id="totalSalary">0 đ</strong><small id="tierName">Chưa có doanh thu</small></article>
         <article class="metric"><span>Doanh thu ghi nhận</span><strong id="totalRevenue">0 đ</strong><small>Web + Hosting sau điều chỉnh</small></article>
-        <article class="metric"><span>Hoa hồng tổng</span><strong id="totalCommission">0 đ</strong><small>Hoa hồng Web và Hosting</small></article>
+        <article class="metric"><span>Hoa hồng tổng</span><strong id="totalCommission">0 đ</strong><small>Web, Hosting và tên miền</small></article>
         <article class="metric"><span>Số hợp đồng</span><strong id="contractCount">1</strong><small id="handoverCount">0 hợp đồng đã bàn giao</small></article>
       </section>
 
@@ -43,6 +43,27 @@
           <button class="btn btn-secondary btn-full" id="exportCsv" type="button">↓ Xuất bảng kê CSV</button>
         </aside>
       </div>
+
+      <section class="panel quick-salary" aria-labelledby="quickSalaryTitle">
+        <div class="section-head">
+          <div><h2 id="quickSalaryTitle">Tính lương nhanh</h2><p>Ước tính riêng, không tạo hợp đồng hoặc thay đổi dữ liệu bán hàng.</p></div>
+        </div>
+        <div class="quick-salary-inputs">
+          <label class="field"><span>Tổng doanh thu WEB <em>(VNĐ)</em></span><input class="quick-salary-input" id="quickWebRevenue" type="number" min="0" step="1" inputmode="numeric" placeholder="0"></label>
+          <label class="field"><span>Tổng doanh thu HOSTING <em>(giá gốc, VNĐ)</em></span><input class="quick-salary-input" id="quickHostRevenue" type="number" min="0" step="1" inputmode="numeric" placeholder="0"></label>
+          <label class="field"><span>Hosting tự nhập bổ sung <em>(đã gồm 8% VAT, VNĐ)</em></span><input class="quick-salary-input" id="quickCustomHost" type="number" min="0" step="1" inputmode="numeric" placeholder="Không bắt buộc"></label>
+        </div>
+        <div class="quick-salary-results" aria-live="polite">
+          <div><span>WEB revenue</span><strong id="quickWebRevenueResult">0 đ</strong></div>
+          <div><span>HOSTING net revenue</span><strong id="quickHostRevenueResult">0 đ</strong></div>
+          <div><span>Tổng doanh thu tính lương</span><strong id="quickCommissionableRevenue">0 đ</strong></div>
+          <div><span>Hoa hồng WEB</span><strong id="quickWebCommission">0 đ</strong></div>
+          <div><span>Hoa hồng HOSTING</span><strong id="quickHostCommission">0 đ</strong></div>
+          <div><span>Tổng hoa hồng</span><strong id="quickTotalCommission">0 đ</strong></div>
+          <div class="quick-salary-total"><span>Lương thực nhận dự tính</span><strong id="quickEstimatedSalary">0 đ</strong><small id="quickSalaryDetails"></small></div>
+        </div>
+        <p class="quick-salary-note">Giá Hosting tự nhập được cộng vào tổng HOSTING sau khi quy đổi về giá chưa VAT bằng cách chia 1,08. Bậc lương và khấu trừ áp dụng cùng chính sách hiện tại.</p>
+      </section>
       <footer>Thông tin lưu trên trình duyệt của bạn, không gửi lên máy chủ. Đây là lương dự tính theo quy tắc được cấu hình, chưa bao gồm thuế hoặc khoản khấu trừ ngoài công thức.</footer>
     </main>
   </div>

@@ -76,16 +76,11 @@
     // Khi chia doanh thu, tên miền cũng chia 50% như Hosting.
     const domainRevenue = domainRaw * shareFactor;
     return { webRevenue, hostRevenue, domainRevenue,
-      revenue: webRevenue + hostRevenue + domainRevenue };
+      revenue: webRevenue + hostRevenue };
   }
 
-  function calculateSalary(items = contracts, policy = config) {
-    const details = items.map(item => ({ ...item, ...calculateContract(item, policy) }));
-    const sum = key => details.reduce((total, row) => total + row[key], 0);
-    const webRevenue = sum('webRevenue');
-    const hostRevenue = sum('hostRevenue');
-    const domainRevenue = sum('domainRevenue');
-    const revenue = webRevenue + hostRevenue + domainRevenue;
+  function calculateRevenueSalary(webRevenue, hostRevenue, policy = config, domainRevenue = 0) {
+    const revenue = webRevenue + hostRevenue;
     const tier = [...policy.salaryLevels].sort((a, b) => a.minRevenue - b.minRevenue)
       .filter(level => revenue >= level.minRevenue).at(-1) || policy.salaryLevels[0];
     const webCommission = webRevenue * tier.webRate / 100;
@@ -95,9 +90,18 @@
     const grossSalary = tier.base + commission;
     const deduction = revenue <= TAX_FREE_REVENUE ? 0 : grossSalary * INCOME_DEDUCTION;
     const salary = grossSalary - deduction;
-    return { details, webRevenue, hostRevenue, domainRevenue, revenue, tier,
-      webCommission, hostCommission, domainCommission, commission,
-      grossSalary, deduction, salary };
+    return { revenue, tier, webCommission, hostCommission, domainCommission,
+      commission, grossSalary, deduction, salary };
+  }
+
+  function calculateSalary(items = contracts, policy = config) {
+    const details = items.map(item => ({ ...item, ...calculateContract(item, policy) }));
+    const sum = key => details.reduce((total, row) => total + row[key], 0);
+    const webRevenue = sum('webRevenue');
+    const hostRevenue = sum('hostRevenue');
+    const domainRevenue = sum('domainRevenue');
+    return { details, webRevenue, hostRevenue, domainRevenue,
+      ...calculateRevenueSalary(webRevenue, hostRevenue, policy, domainRevenue) };
   }
 
   /** Bổ sung trường mới bằng JavaScript để chỉ phải thay một file. */
@@ -117,8 +121,8 @@
     formGrid.append(domainLabel);
 
     // Đổi chú thích tại chỗ (không đụng HTML hay CSS cũ).
-    $('#totalRevenue').nextElementSibling.textContent = 'Web + Hosting + tên miền (giá gốc)';
-    $('#totalCommission').nextElementSibling.textContent = 'Hoa hồng Web, Hosting & tên miền';
+    $('#totalRevenue').nextElementSibling.textContent = 'Web + Hosting sau điều chỉnh';
+    $('#totalCommission').nextElementSibling.textContent = 'Web, Hosting và hoa hồng tên miền (5%)';
     const hostField = $('#contractTemplate').content.querySelector('.custom-host-field');
     hostField.querySelector('span').innerHTML = 'Giá Hosting tự nhập <em>(giá đã +8%, VNĐ)</em>';
     const note = document.createElement('small');
@@ -138,7 +142,7 @@
     appendRow('.final-row', 'incomeDeduction', 'Khấu trừ thu nhập (10%)');
     $('.final-row span').textContent = 'Lương thực nhận';
     const explanation = $('.explain p');
-    explanation.textContent = 'Web chưa bàn giao tính 50%. Hợp đồng chia sẻ tính 50% cho Web, Hosting và tên miền. Giá Hosting/tên miền hiển thị đã cộng 8%, doanh thu tính lương dùng giá gốc. Tên miền hưởng 5% hoa hồng. Doanh thu ghi nhận trên 5 triệu: khấu trừ 10% trên tổng lương trước khấu trừ.';
+    explanation.textContent = 'Web chưa bàn giao tính 50%. Hợp đồng chia sẻ tính 50% cho Web, Hosting và tên miền. Bậc lương và khấu trừ dựa trên doanh thu Web + Hosting; tên miền không vào tổng doanh thu, nhưng vẫn hưởng 5% hoa hồng riêng. Giá Hosting/tên miền hiển thị đã cộng 8%, doanh thu tính lương dùng giá gốc. Doanh thu Web + Hosting trên 5 triệu: khấu trừ 10% trên tổng lương trước khấu trừ.';
     $('footer').textContent = 'Dữ liệu lưu trên trình duyệt, không gửi lên máy chủ. Khấu trừ 10% là quy tắc tính lương bạn cung cấp, không phải kết luận về nghĩa vụ thuế theo pháp luật.';
     // Chú thích trong cài đặt: giá Hosting lưu dưới dạng giá gốc.
     $('#hostingSettings .muted').textContent = 'Nhập GIÁ GỐC Hosting (chưa cộng 8%) như trước. Ứng dụng tự hiển thị giá niêm yết +8% khi chọn gói.';
@@ -168,9 +172,25 @@
     set('#salaryBreakdown', money(result.salary));
     document.querySelectorAll('.contract-card').forEach((card, index) => {
       card.querySelector('.contract-total strong').textContent = money(result.details[index].revenue);
-      card.querySelector('.contract-subtitle').textContent = result.details[index].revenue ? 'Đã tính vào tổng doanh thu' : 'Chưa có doanh thu ghi nhận';
+      card.querySelector('.contract-subtitle').textContent = result.details[index].revenue ? 'Đã tính vào doanh thu Web + Hosting' : 'Chưa có doanh thu Web/Hosting ghi nhận';
     });
     persist();
+  }
+
+  function refreshQuickSalary() {
+    const webRevenue = safeNumber($('#quickWebRevenue').value);
+    const hostRevenue = safeNumber($('#quickHostRevenue').value)
+      + priceBeforeMarkup($('#quickCustomHost').value);
+    const result = calculateRevenueSalary(webRevenue, hostRevenue);
+    const set = (id, value) => { $(id).textContent = value; };
+    set('#quickWebRevenueResult', money(webRevenue));
+    set('#quickHostRevenueResult', money(hostRevenue));
+    set('#quickCommissionableRevenue', money(result.revenue));
+    set('#quickWebCommission', money(result.webCommission));
+    set('#quickHostCommission', money(result.hostCommission));
+    set('#quickTotalCommission', money(result.commission));
+    set('#quickEstimatedSalary', money(result.salary));
+    set('#quickSalaryDetails', `Lương cơ bản ${money(result.tier.base)} · Khấu trừ ${result.deduction ? money(result.deduction) : '0 đ'}`);
   }
 
   function hostOptions(selected) {
@@ -388,5 +408,9 @@ domainSelect.addEventListener('change', () => {
   bindContractEvents();
   bindSettingsEvents();
   $('#exportCsv').addEventListener('click', exportCsv);
+  document.querySelectorAll('.quick-salary-input').forEach(input => {
+    input.addEventListener('input', refreshQuickSalary);
+  });
+  refreshQuickSalary();
   renderContracts();
 })();
