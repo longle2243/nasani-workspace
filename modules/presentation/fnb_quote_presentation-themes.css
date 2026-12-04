@@ -235,7 +235,7 @@ html[data-theme="verdelo-inspired"] .payment,
 html[data-theme="verdelo-inspired"] .hosting-explorer{padding:20px}
 .theme-options{grid-template-columns:1fr}
 }
-@media screen and (min-width:901px) and (min-height:660px){
+@media screen and (min-width:901px) and (min-height:920px){
 html[data-theme="verdelo-inspired"] .hosting-slide.active{display:flex;min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain}
 html[data-theme="verdelo-inspired"] .hosting-screen-intro,
 html[data-theme="verdelo-inspired"] .hosting-slide .presentation-footer{flex:none}
@@ -273,7 +273,7 @@ html[data-theme="verdelo-inspired"] .controlbtn:active{transform:translateY(0) s
  html[data-theme="verdelo-inspired"] .pricing-view .extra:nth-child(n){background:#dedfd7;border:0;border-radius:18px}
  html[data-theme="verdelo-inspired"] .pricing-view .extra:nth-child(n) .iconbox{background:#f8f8f3;color:#4b523e;border-color:#d0d3c5;box-shadow:none}
 }
-@media screen and (min-width:1100px) and (min-height:660px){
+@media screen and (min-width:1100px) and (min-height:920px){
  html[data-theme="verdelo-inspired"] body.presentation-page{height:100svh;min-height:0;overflow:hidden}
  html[data-theme="verdelo-inspired"] .presentation-main{
   width:calc(100% - 210px);

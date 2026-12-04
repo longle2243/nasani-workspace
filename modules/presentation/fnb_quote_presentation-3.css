@@ -304,7 +304,7 @@ main{max-width:1180px;margin:0 auto;padding:30px 24px 60px}.slide{display:none;a
 .payment .hosting-package-message{margin:0;padding:10px 0;color:#c8d4e7;font-size:10px;line-height:1.5}
 .payment .hosting-package-payitem:hover{transform:none}
 
-@media(min-width:901px) and (min-height:660px){
+@media(min-width:901px) and (min-height:920px){
  html.presentation-document,body.presentation-page{height:100%;min-height:0}
  body.presentation-page{height:100svh;overflow:hidden}
  .presentation-page .topbar{height:67px}
@@ -317,8 +317,9 @@ main{max-width:1180px;margin:0 auto;padding:30px 24px 60px}.slide{display:none;a
   padding-block:clamp(10px,1.35svh,18px) clamp(10px,1.4svh,18px);
  }
  .presentation-main .slide.active{display:flex;min-height:0;flex:1;flex-direction:column}
+ .presentation-main .slide.active{overflow-y:auto;overscroll-behavior:contain}
  .service-slide{gap:var(--screen-gap)}
- .service-hero{min-height:clamp(126px,17svh,160px);padding:clamp(12px,1.4vw,19px)}
+ .service-hero{min-height:clamp(126px,17svh,160px);flex-shrink:0;padding:clamp(12px,1.4vw,19px)}
  .service-hero .hero-content{
   display:grid;
   grid-template-columns:minmax(0,1.2fr) minmax(280px,.8fr);
@@ -422,7 +423,7 @@ main{max-width:1180px;margin:0 auto;padding:30px 24px 60px}.slide{display:none;a
  .service-card,.service-card .iconbox,.pricing-tab{transition:none}
  .presentation-page .hero:before{animation:none}
 }
-.pricing-tabs{display:flex;gap:8px;margin:-8px 0 20px}
+.pricing-tabs{display:flex;gap:8px;margin:0 0 20px}
 .pricing-tab{border:1px solid var(--line);border-radius:100px;padding:9px 16px;background:white;color:var(--muted);font-size:12px;font-weight:800}
 .pricing-tab.active{background:var(--navy);border-color:var(--navy);color:white}
 .web-package-position{display:flex;align-items:center;gap:12px;margin:0 0 18px}

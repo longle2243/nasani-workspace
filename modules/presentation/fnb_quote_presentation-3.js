@@ -83,6 +83,9 @@ function hostingStorageCapacity(name){
  const size=Number(match[1].replace(",","."))*(match[2].toUpperCase()==="TB"?1000:1);
  return Number.isFinite(size)?size:null;
 }
+function roundTwoHostingPackages(packages){
+ return [3,5,10].map(capacity=>packages.find(plan=>plan.capacity===capacity)).filter(Boolean);
+}
 function renderHostingPackages(){
  const list=$("hostingPackageList");
  if(!list)return;
@@ -98,7 +101,14 @@ function renderHostingPackages(){
   list.innerHTML='<p class="hosting-package-message">Chưa có gói Hosting được cấu hình.</p>';
   return;
  }
- list.innerHTML=hostingPackageOptions.map(plan=>
+ const packages=roundTwoHostingPackages(hostingPackageOptions);
+ if(packages.length!==3){
+  const message="Không tìm đủ các gói Hosting 3GB, 5GB và 10GB.";
+  list.innerHTML=`<p class="hosting-package-message">${message}</p>`;
+  console.error(message);
+  return;
+ }
+ list.innerHTML=packages.map(plan=>
   `<div class="hosting-package-row" role="listitem"><span>${escapeHTML(plan.storage)}</span><strong>${money(plan.annualPrice)}</strong></div>`
  ).join("");
 }
@@ -195,7 +205,7 @@ function render(anim){
  const inst=installments(pkg.price);
  $("payPkgLine").textContent="Gói "+pkg.name+" · "+money(pkg.price)+" (chưa gồm tên miền, hosting)";
  $("payPills").innerHTML=data.packages.map((p,i)=>`<button class="pill ${i===data.selected?"active":""}" data-package-select="${i}">${escapeHTML(p.name)}</button>`).join("");
- $("paymentRows").innerHTML=data.payments.map((p,i)=>`<div class="payitem${i===1?" hosting-package-payitem":""}" style="--i:${i}"><div class="pct">${escapeHTML(p.pct)}</div>${i===1?`<span>${escapeHTML(p.name)}</span><p style="font-size:11px;color:#c8d4e7;margin:7px 0 0">${escapeHTML(p.desc)}</p><div class="hosting-package-labels" aria-hidden="true"><span>Dung lượng</span><span>1 năm · đã gồm VAT 8%</span></div><div class="hosting-package-list" id="hostingPackageList" role="list" aria-label="Danh sách gói Hosting"></div>`:`<strong data-v="${inst.amounts[i]}">${money(inst.amounts[i])}</strong><span>${escapeHTML(p.name)}</span><p style="font-size:11px;color:#c8d4e7;margin:7px 0 0">${escapeHTML(p.desc)}</p>`}</div>`).join("");
+ $("paymentRows").innerHTML=data.payments.map((p,i)=>`<div class="payitem${i===1?" hosting-package-payitem":""}" style="--i:${i}"><div class="pct">${escapeHTML(p.pct)}</div>${i===1?`<span>${escapeHTML(p.name)}</span><p style="font-size:11px;color:#c8d4e7;margin:7px 0 0">${escapeHTML(p.desc)}</p><div class="hosting-package-labels" aria-hidden="true"><span>Gói tham khảo</span><span>1 năm · đã gồm VAT 8%</span></div><div class="hosting-package-list" id="hostingPackageList" role="list" aria-label="Một số gói Hosting tham khảo"></div>`:`<strong data-v="${inst.amounts[i]}">${money(inst.amounts[i])}</strong><span>${escapeHTML(p.name)}</span><p style="font-size:11px;color:#c8d4e7;margin:7px 0 0">${escapeHTML(p.desc)}</p>`}</div>`).join("");
  renderHostingPackages();
  $("payTotal").textContent=money(inst.total);
  if(anim){document.querySelectorAll("#paymentRows strong[data-v]").forEach(el=>countUp(el,Number(el.dataset.v)));countUp($("payTotal"),inst.total)}
