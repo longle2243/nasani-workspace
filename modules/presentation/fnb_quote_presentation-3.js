@@ -1,7 +1,7 @@
 const STORE_KEY="webQuoteDataV2";
 const THEME_STORE_KEY="fnbQuotePresentationThemeV1";
 const DATA_FILE="fnb_quote_presentation-3.json";
-const THEMES=["default","verdelo-inspired"];
+const THEMES=["default","verdelo-inspired","product-showcase"];
 const HOSTING_VAT_MULTIPLIER=1.08;
 let DEFAULTS;
 let data;
@@ -17,9 +17,39 @@ let activePricingCategory="design";
 let activeDemo="";
 let activeDemoDevice="desktop";
 let demoReturnFocus=null;
+let activeShowcaseSection=0;
 let hostingPackageOptions=null;
 let hostingPackageLoadError="";
 const $=id=>document.getElementById(id);
+const SHOWCASE_SECTIONS=[
+ ["overview","Tổng quan"],
+ ["services","Phạm vi"],
+ ["investment","Chi phí"],
+ ["packages","Gói dịch vụ"],
+ ["delivery","Triển khai"],
+ ["hosting","Hosting"],
+ ["summary","Tóm tắt"]
+];
+const THEME3_CONTENT=[
+ [".hero.service-hero","theme3HeroMount"],
+ [".service-intro","theme3ServicesMount"],
+ ["#scopeGroups","theme3ServicesMount"],
+ [".service-note","theme3ServicesMount"],
+ [".cost-intro","theme3InvestmentMount"],
+ [".cost-grid","theme3InvestmentMount"],
+ [".cost-next","theme3InvestmentMount"],
+ [".pricing-intro","theme3PricingMount"],
+ ["#pricingTabs","theme3PricingMount"],
+ ["#designPricingView","theme3PricingMount"],
+ ["#preDesignedPricingView","theme3PricingMount"],
+ [".process-intro","theme3DeliveryMount"],
+ ["#processSteps","theme3DeliveryMount"],
+ [".payment","theme3DeliveryMount"],
+ [".process-note","theme3DeliveryMount"],
+ [".hosting-screen-intro","theme3HostingMount"],
+ [".hosting-explorer","theme3HostingMount"]
+];
+let theme3ContentLocations=new Map();
 function initializeTheme(){
  try{
   const saved=localStorage.getItem(THEME_STORE_KEY);
@@ -32,6 +62,40 @@ function initializeTheme(){
  }
  document.documentElement.dataset.theme=currentTheme;
 }
+function applyThemeLayout(){
+ const showcase=currentTheme==="product-showcase";
+ if(!showcase)moveTheme3Content(false);
+ const legacyLinks=document.querySelector(".navlinks");
+ if(legacyLinks)legacyLinks.hidden=showcase;
+ $("showcaseNav").hidden=!showcase;
+ $("showcaseTools").hidden=!showcase;
+ $("showcaseDeck").hidden=!showcase;
+ document.querySelectorAll(".presentation-main > .slide, .presentation-main > .controls").forEach(element=>{
+  element.hidden=showcase;
+ });
+}
+function moveTheme3Content(toShowcase){
+ THEME3_CONTENT.forEach(([selector,mountId])=>{
+  let location=theme3ContentLocations.get(selector);
+  if(!location){
+   if(!toShowcase)return;
+   const node=document.querySelector(selector);
+   if(!node)return;
+   const marker=document.createComment("theme3-content");
+   node.parentNode.insertBefore(marker,node);
+   location={node,marker};
+   theme3ContentLocations.set(selector,location);
+  }
+  if(toShowcase){
+   const mount=$(mountId);
+   if(mount&&location.node.parentNode!==mount)mount.appendChild(location.node);
+  }else if(location.marker.parentNode){
+   location.marker.parentNode.insertBefore(location.node,location.marker);
+   location.marker.remove();
+   theme3ContentLocations.delete(selector);
+  }
+ });
+}
 function refreshThemePicker(){
  document.querySelectorAll('input[name="presentation-theme"]').forEach(input=>{
   input.checked=input.value===currentTheme;
@@ -42,12 +106,16 @@ function selectTheme(theme){
  const nextTheme=THEMES.includes(theme)?theme:"default";
  currentTheme=nextTheme;
  document.documentElement.dataset.theme=nextTheme;
+ if($("brandName"))document.querySelector(".brandmark").textContent=nextTheme==="product-showcase"&&data?data.brand.trim().slice(0,1)||"":"W";
+ applyThemeLayout();
+ if(nextTheme==="product-showcase"&&data)renderShowcase();
  themeWarning=nextTheme===theme?"":"Lựa chọn giao diện không hợp lệ; đã chuyển về Default.";
  try{localStorage.setItem(THEME_STORE_KEY,nextTheme)}
  catch(error){themeWarning="Giao diện đã đổi trong phiên này nhưng không lưu được lựa chọn: "+error.message}
  refreshThemePicker();
 }
 initializeTheme();
+applyThemeLayout();
 function money(n){return Number(n||0).toLocaleString("vi-VN")+" VNĐ"}
 function escapeHTML(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 function isSafeWebUrl(value){
@@ -183,6 +251,7 @@ function layoutServiceGrid(){
 window.addEventListener("resize",layoutServiceGrid);
 function render(anim){
  const pkg=data.packages[data.selected]||data.packages[0];
+ document.querySelector(".brandmark").textContent=currentTheme==="product-showcase"?data.brand.trim().slice(0,1)||"":"W";
  $("brandName").textContent=data.brand;$("footerBrand").textContent=data.brand+" · ĐỀ XUẤT DỊCH VỤ";$("footerBrandCost").textContent=data.brand+" · CẤU TRÚC CHI PHÍ WEBSITE";$("footerBrand2").textContent=data.brand+" · BÁO GIÁ THIẾT KẾ WEBSITE";$("footerBrand3").textContent=data.brand+" · LỘ TRÌNH TRIỂN KHAI";
  $("heroTitle").innerHTML=escapeHTML(data.title).replace(/\n/g,"<br>");$("heroDesc").textContent=data.desc;$("scopeIntro").textContent=data.scopeIntro;
  // Màn 1: mỗi nhóm gom các đầu việc liên quan thành một thẻ.
@@ -211,12 +280,94 @@ function render(anim){
  if(anim){document.querySelectorAll("#paymentRows strong[data-v]").forEach(el=>countUp(el,Number(el.dataset.v)));countUp($("payTotal"),inst.total)}
  $("payWarn").textContent=Math.abs(inst.sum-100)<0.001?"":"Lưu ý: tổng tỷ lệ các đợt đang là "+inst.sum+"%, cần bằng 100%.";
  $("processNote").textContent=data.note;
+ renderShowcase();
  const slideCount=document.querySelectorAll(".slide").length;
  document.querySelectorAll(".navlinks button").forEach((b,i)=>b.classList.toggle("active",i===current));
  document.querySelectorAll(".dot").forEach((d,i)=>d.classList.toggle("active",i===current));
  $("prevBtn").disabled=current===0;$("nextBtn").disabled=current===slideCount-1;
- $("progressBar").style.width=((current+1)/slideCount*100)+"%";
+ if(currentTheme!=="product-showcase")$("progressBar").style.width=((current+1)/slideCount*100)+"%";
 }
+function renderShowcase(){
+ if(!data||!$("showcaseSections"))return;
+ const selectedPackage=data.packages[data.selected]||data.packages[0];
+ const brand=escapeHTML(data.brand);
+ const brandMark=escapeHTML(data.brand.trim().slice(0,1)||"");
+ const client=data.client?`<div><span>Chuẩn bị cho</span><strong>${escapeHTML(data.client)}</strong></div>`:"";
+ const title=escapeHTML(data.title).replace(/\n/g,"<br>");
+ const features=selectedPackage.features.map(feature=>`<li>${escapeHTML(feature)}</li>`).join("");
+ const footer=index=>`<div class="quote3-footer"><span>${brand}</span><span>${String(index+1).padStart(2,"0")} / ${String(SHOWCASE_SECTIONS.length).padStart(2,"0")}</span></div>`;
+ $("showcaseNav").innerHTML=SHOWCASE_SECTIONS.map(([id,label],index)=>`<button type="button" data-showcase-go="${index}" aria-controls="theme3-${id}"><span>${String(index+1).padStart(2,"0")}</span><b>${label}</b></button>`).join("");
+ $("showcaseRail").innerHTML=SHOWCASE_SECTIONS.map(([id,label],index)=>`<button type="button" data-showcase-go="${index}" aria-label="Phần ${index+1}: ${label}" title="${label}"><span></span></button>`).join("");
+ $("showcaseSections").innerHTML=`
+  <section class="quote3-section quote3-overview" id="theme3-overview" data-showcase-index="0">
+   <div class="quote3-overview-top"><span>ĐỀ XUẤT GIẢI PHÁP · ${brand}</span>${data.client?`<span>KHÁCH HÀNG · ${escapeHTML(data.client)}</span>`:""}</div>
+   <div id="theme3HeroMount" class="quote3-hero-mount"></div>
+   <div class="quote3-overview-strip"><div><span>Đơn vị đề xuất</span><strong>${brand}</strong></div>${client}<div><span>Gói hiện chọn</span><strong>${escapeHTML(selectedPackage.name)} · ${money(selectedPackage.price)}</strong></div></div>
+   <div class="quote3-section-actions"><button class="quote3-button quote3-button-primary" type="button" data-showcase-go="1">Xem phạm vi dịch vụ <span>↓</span></button><button class="quote3-button" type="button" data-showcase-go="3">Xem phương án đầu tư <span>↗</span></button></div>
+   ${footer(0)}
+  </section>
+  <section class="quote3-section quote3-services" id="theme3-services" data-showcase-index="1">
+   <div class="quote3-section-label"><span>01 · PHẠM VI</span><span>Đề xuất dịch vụ</span></div><div id="theme3ServicesMount" class="quote3-content-mount"></div>${footer(1)}
+  </section>
+  <section class="quote3-section quote3-investment" id="theme3-investment" data-showcase-index="2">
+   <div class="quote3-section-label"><span>02 · ĐẦU TƯ</span><span>Cấu trúc chi phí</span></div><div id="theme3InvestmentMount" class="quote3-content-mount"></div>${footer(2)}
+  </section>
+  <section class="quote3-section quote3-packages" id="theme3-packages" data-showcase-index="3">
+   <div class="quote3-section-label"><span>03 · PHƯƠNG ÁN</span><span>Gói dịch vụ & website có sẵn</span></div><div id="theme3PricingMount" class="quote3-content-mount"></div>${footer(3)}
+  </section>
+  <section class="quote3-section quote3-delivery" id="theme3-delivery" data-showcase-index="4">
+   <div class="quote3-section-label"><span>04 · TRIỂN KHAI</span><span>Lộ trình & thanh toán</span></div><div id="theme3DeliveryMount" class="quote3-content-mount"></div>${footer(4)}
+  </section>
+  <section class="quote3-section quote3-hosting" id="theme3-hosting" data-showcase-index="5">
+   <div class="quote3-section-label"><span>05 · DUY TRÌ</span><span>Hosting & chăm sóc website</span></div><div id="theme3HostingMount" class="quote3-content-mount"></div>${footer(5)}
+  </section>
+  <section class="quote3-section quote3-summary" id="theme3-summary" data-showcase-index="6">
+   <div class="quote3-summary-copy"><div class="quote3-section-label"><span>06 · TÓM TẮT BÁO GIÁ</span></div><p class="quote3-summary-title">${title}</p><p class="quote3-summary-description">${escapeHTML(data.desc)}</p><div class="quote3-summary-package"><span>PHƯƠNG ÁN ĐANG CHỌN</span><strong>${escapeHTML(selectedPackage.name)}</strong><b>${money(selectedPackage.price)}</b><ul>${features}</ul></div><div class="quote3-section-actions"><button class="quote3-button quote3-button-primary" type="button" data-showcase-go="3">Xem lại các gói <span>↑</span></button><button class="quote3-button" type="button" data-action="print-quote">In / Lưu PDF</button></div></div>
+   <div class="quote3-summary-brand"><span class="quote3-summary-mark">${brandMark}</span><p>${brand}</p>${data.client?`<small>${escapeHTML(data.client)}</small>`:""}<span class="quote3-summary-index">${String(SHOWCASE_SECTIONS.length).padStart(2,"0")} / ${String(SHOWCASE_SECTIONS.length).padStart(2,"0")}</span></div>
+   ${footer(6)}
+  </section>`;
+ moveTheme3Content(currentTheme==="product-showcase");
+ updateShowcaseNavigation();
+}
+function updateShowcaseNavigation(){
+ const sectionCount=SHOWCASE_SECTIONS.length;
+ const sectionIndex=Math.max(0,Math.min(activeShowcaseSection,sectionCount-1));
+ document.querySelectorAll("[data-showcase-go]").forEach(button=>{
+  const active=Number(button.dataset.showcaseGo)===sectionIndex;
+  button.classList.toggle("active",active);
+  if(button.closest(".showcase-navlinks"))button.setAttribute("aria-current",active?"step":"false");
+ });
+ const activeNavButton=$("showcaseNav").querySelector(`[data-showcase-go="${sectionIndex}"]`);
+ const navBounds=$("showcaseNav").getBoundingClientRect();
+ const buttonBounds=activeNavButton.getBoundingClientRect();
+ if(buttonBounds.left<navBounds.left)$("showcaseNav").scrollBy({left:buttonBounds.left-navBounds.left-8,behavior:"auto"});
+ else if(buttonBounds.right>navBounds.right)$("showcaseNav").scrollBy({left:buttonBounds.right-navBounds.right+8,behavior:"auto"});
+ $("showcaseCount").textContent=String(sectionIndex+1).padStart(2,"0")+" / "+String(sectionCount).padStart(2,"0");
+ $("progressBar").style.width=((sectionIndex+1)/sectionCount*100)+"%";
+ $("showcasePrev").disabled=sectionIndex===0;
+ $("showcaseNext").disabled=sectionIndex===sectionCount-1;
+}
+function goShowcase(index,scroll=true){
+ activeShowcaseSection=Math.max(0,Math.min(SHOWCASE_SECTIONS.length-1,index));
+ updateShowcaseNavigation();
+ if(scroll){
+  const target=document.querySelector(`[data-showcase-index="${activeShowcaseSection}"]`);
+  target?.scrollIntoView({behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth",block:"start"});
+ }
+}
+let showcaseScrollQueued=false;
+window.addEventListener("scroll",()=>{
+ if(currentTheme!=="product-showcase"||showcaseScrollQueued)return;
+ showcaseScrollQueued=true;
+ requestAnimationFrame(()=>{
+  const marker=window.innerHeight*.38;
+  document.querySelectorAll("[data-showcase-index]").forEach(section=>{
+   if(section.getBoundingClientRect().top<=marker)activeShowcaseSection=Number(section.dataset.showcaseIndex);
+  });
+  updateShowcaseNavigation();
+  showcaseScrollQueued=false;
+ });
+},{passive:true});
 function previewButtons(feature){
  const text=feature.toLocaleLowerCase("vi");
  const types=[];
@@ -323,8 +474,36 @@ document.addEventListener("click",event=>{
  const button=event.target.closest("[data-package-select]");
  if(button)selectPackage(Number(button.dataset.packageSelect),button.closest("#payPills")!==null);
 });
-document.querySelectorAll("[data-go]").forEach(b=>b.addEventListener("click",()=>go(Number(b.dataset.go))));
+const theme3LegacyNavigation=[0,2,3,4,5];
+document.querySelectorAll("[data-go]").forEach(b=>b.addEventListener("click",()=>{
+ const destination=Number(b.dataset.go);
+ if(currentTheme==="product-showcase")goShowcase(theme3LegacyNavigation[destination]??0);
+ else go(destination);
+}));
 $("prevBtn").onclick=()=>go(current-1);$("nextBtn").onclick=()=>go(current+1);
+$("showcasePrev").onclick=()=>goShowcase(activeShowcaseSection-1);
+$("showcaseNext").onclick=()=>goShowcase(activeShowcaseSection+1);
+$("showcasePrintBtn").onclick=()=>window.print();
+$("showcaseFullscreenBtn").addEventListener("click",()=>{
+ if(!document.fullscreenElement){
+  if(!document.documentElement.requestFullscreen){
+   $("showcaseStatus").textContent="Toàn màn hình không được hỗ trợ trong trình duyệt này.";
+   return;
+  }
+  document.documentElement.requestFullscreen().catch(error=>{
+   $("showcaseStatus").textContent="Không thể bật toàn màn hình: "+error.message;
+  });
+ }else{
+  document.exitFullscreen().catch(error=>{
+   $("showcaseStatus").textContent="Không thể thoát toàn màn hình: "+error.message;
+  });
+ }
+});
+document.addEventListener("fullscreenchange",()=>{
+ const active=Boolean(document.fullscreenElement);
+ $("showcaseFullscreenBtn").setAttribute("aria-pressed",String(active));
+ $("showcaseFullscreenBtn").textContent=active?"Thoát toàn màn hình":"Toàn màn hình";
+});
 const EDITOR_SECTIONS=[
  ["brand","Thương hiệu & khách hàng"],
  ["scope","Dịch vụ"],
@@ -462,7 +641,7 @@ function normalizeData(value){
     return groups;
    })()
   :value.scope;
- return {
+ const normalized={
   ...value,
   scope,
   pricing:{webPackageTabEnabled:false,...pricing},
@@ -474,6 +653,8 @@ function normalizeData(value){
   })),
   preDesignedPackages:packages.map(item=>item&&typeof item==="object"&&!Array.isArray(item)?{...webPackageDefaults,...item}:item)
  };
+ delete normalized.productShowcase;
+ return normalized;
 }
 function saveEditor(){
  try{
@@ -600,12 +781,23 @@ let toastTimer;function showToast(msg){$("toast").textContent=msg;$("toast").sty
 document.addEventListener("keydown",e=>{
  const open=$("editorOverlay").classList.contains("open");
  const demoOpen=$("demoOverlay").classList.contains("open");
- if(e.key==="ArrowRight"&&!open&&!demoOpen)go(current+1);
- if(e.key==="ArrowLeft"&&!open&&!demoOpen)go(current-1);
+ if(currentTheme==="product-showcase"&&(e.key==="ArrowRight"||e.key==="ArrowLeft")&&!open&&!demoOpen){
+  const typing=e.target.isContentEditable||["INPUT","TEXTAREA","SELECT"].includes(e.target.tagName);
+  if(!typing){
+   e.preventDefault();
+   goShowcase(activeShowcaseSection+(e.key==="ArrowRight"?1:-1));
+  }
+ }
+ if(currentTheme!=="product-showcase"&&e.key==="ArrowRight"&&!open&&!demoOpen)go(current+1);
+ if(currentTheme!=="product-showcase"&&e.key==="ArrowLeft"&&!open&&!demoOpen)go(current-1);
  if(e.key==="Escape"&&open)closeEditor();
  else if(e.key==="Escape"&&demoOpen)closeFeatureDemo();
 });
 document.addEventListener("click",event=>{
+ const showcaseGo=event.target.closest("[data-showcase-go]");
+ if(showcaseGo){goShowcase(Number(showcaseGo.dataset.showcaseGo));return}
+ const printQuote=event.target.closest('[data-action="print-quote"]');
+ if(printQuote){window.print();return}
  const demoButton=event.target.closest("[data-demo]");
  if(demoButton){openFeatureDemo(demoButton.dataset.demo,demoButton);return}
  const categoryButton=event.target.closest("[data-pricing-category]");

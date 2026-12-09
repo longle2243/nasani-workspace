@@ -7,10 +7,11 @@ Website tĩnh HTML, CSS, JavaScript thuần. Không cần build, package manager
 | Tệp | Vai trò |
 |---|---|
 | `index.html` | Điểm vào độc lập của module, chuyển tới bản trình bày báo giá |
-| `fnb_quote_presentation-3.html` | Giao diện trình bày gồm 4 màn hình: giới thiệu, cấu trúc chi phí, gói giá và quy trình |
+| `fnb_quote_presentation-3.html` | Giao diện trình bày báo giá và lựa chọn Theme 3 theo 7 phần |
 | `fnb_quote_presentation-3.css` | Giao diện và kiểu in |
-| `fnb_quote_presentation-themes.css` | Bộ chọn theme và giao diện bổ sung, cô lập theo theme |
-| `fnb_quote_presentation-3.js` | Chuyển màn hình, chỉnh sửa, lưu và xuất JSON |
+| `fnb_quote_presentation-themes.css` | Bộ chọn theme và giao diện bổ sung cho các theme hiện có |
+| `fnb_quote_presentation-showcase.css` | Kiểu trình bày riêng, responsive và in cho Theme 3 |
+| `fnb_quote_presentation-3.js` | Điều hướng, hiển thị theme, chỉnh sửa, lưu và xuất JSON |
 | `fnb_quote_presentation-3.json` | Dữ liệu báo giá mặc định |
 | `fnb_quote_presentation-hosting.css` | Giao diện bảng Hosting và trình quản lý dữ liệu |
 | `fnb_quote_presentation-hosting.js` | Hiển thị, chỉnh sửa, lưu và nhập/xuất dữ liệu Hosting |
@@ -18,9 +19,13 @@ Website tĩnh HTML, CSS, JavaScript thuần. Không cần build, package manager
 
 Các tài nguyên được tham chiếu bằng đường dẫn tương đối để hoạt động tại cả domain gốc lẫn URL GitHub Pages dạng `/ten-repository/`.
 
-Mở **Chỉnh sửa nội dung báo giá** để chọn **Default** hoặc **Verdelo Inspired**. Lựa chọn giao diện được lưu riêng trong `localStorage` bằng key `fnbQuotePresentationThemeV1`; lựa chọn theme không thay đổi nội dung báo giá, key `webQuoteDataV2` hoặc cấu trúc JSON xuất ra. Theme mặc định giữ nguyên stylesheet và hành vi trước đó; các style của Verdelo Inspired chỉ áp dụng khi theme này được chọn. Chuyển động của theme mới tôn trọng tùy chọn `prefers-reduced-motion`.
+Mở **Chỉnh sửa nội dung báo giá** để chọn **Default**, **Verdelo Inspired** hoặc **Theme 3 · Báo giá**. Lựa chọn giao diện được lưu riêng trong `localStorage` bằng key `fnbQuotePresentationThemeV1`; lựa chọn theme không thay đổi nội dung báo giá, key `webQuoteDataV2` hoặc cấu trúc JSON hiện có. Theme 1 và 2 giữ nguyên đường hiển thị; Theme 3 sắp xếp lại cùng các thành phần và dữ liệu báo giá trong một bố cục editorial cuộn theo phần.
 
-Trên desktop đủ chiều rộng và chiều cao, mỗi màn hình được bố trí vừa một viewport; trên tablet, mobile hoặc màn hình thấp, nội dung chuyển sang luồng cuộn để giữ khả năng đọc. Mỗi nhóm trong `scope` được hiển thị thành một thẻ; các đầu việc liên quan nằm trong nhóm tương ứng. Dữ liệu `scope` dạng danh sách hạng mục cũ được chuyển đổi khi đọc dữ liệu đã lưu trong trình duyệt.
+Theme 3 dùng trực tiếp dữ liệu hiện có: thương hiệu/khách hàng, tiêu đề và mô tả, phạm vi dịch vụ, chi phí, gói thiết kế, website có sẵn, minh họa tính năng, tiến độ, điều khoản thanh toán, ghi chú và bảng Hosting/chăm sóc. Các khối được chuyển vào bố cục Theme 3 thay vì sao chép hoặc tạo schema báo giá thứ hai. Ảnh và liên kết demo chỉ dùng khi đã có trong trường dữ liệu tương ứng. Có điều hướng theo phần, tiến độ, phím mũi tên, chế độ toàn màn hình và in/lưu PDF.
+
+Theme 3 dùng bố cục cuộn theo phần để giữ nội dung đọc được ở màn hình thấp, tablet và mobile; bản in chia nội dung thành từng trang. Các chuyển động tuân theo `prefers-reduced-motion`. Không có video mặc định hoặc nội dung media mới; các minh họa và demo website tiếp tục dùng nội dung sẵn có của báo giá.
+
+Mỗi nhóm trong `scope` được hiển thị thành một thẻ; các đầu việc liên quan nằm trong nhóm tương ứng. Dữ liệu `scope` dạng danh sách hạng mục cũ được chuyển đổi khi đọc dữ liệu đã lưu trong trình duyệt.
 
 ## Chạy thử trên máy
 

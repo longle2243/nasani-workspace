@@ -7,6 +7,7 @@
 <title>Đề xuất giải pháp website | Báo giá</title>
 <link rel="stylesheet" href="fnb_quote_presentation-3.css">
 <link rel="stylesheet" href="fnb_quote_presentation-themes.css">
+<link rel="stylesheet" href="fnb_quote_presentation-showcase.css">
 <link rel="stylesheet" href="fnb_quote_presentation-hosting.css">
 </head>
 <body class="presentation-page">
@@ -19,6 +20,12 @@
       <button data-go="2">03 <span>Gói giá</span></button>
       <button data-go="3">04 <span>Quy trình</span></button>
       <button data-go="4">05 <span>Hosting</span></button>
+    </div>
+    <div class="showcase-navlinks" id="showcaseNav" aria-label="Điều hướng báo giá" hidden></div>
+    <div class="showcase-tools" id="showcaseTools" hidden>
+      <span class="showcase-count" id="showcaseCount" aria-live="polite">01 / 07</span>
+      <button class="showcase-tool" id="showcasePrintBtn" type="button">In / Lưu PDF</button>
+      <button class="showcase-tool" id="showcaseFullscreenBtn" type="button" aria-pressed="false">Toàn màn hình</button>
     </div>
     <button class="gear" id="openEditor" title="Chỉnh sửa nội dung" aria-label="Chỉnh sửa">⚙</button>
   </nav>
@@ -133,6 +140,16 @@
   <div class="footer presentation-footer"><span id="footerBrandHosting">WEB SOLUTIONS · BẢNG GIÁ HOSTING</span><span>05 / 05</span></div>
 </section>
 <div class="controls"><button class="controlbtn" id="prevBtn">← Quay lại</button><div class="dots"><span class="dot active"></span><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="dot"></span></div><button class="controlbtn" id="nextBtn">Tiếp theo →</button></div>
+<div class="showcase-deck" id="showcaseDeck" hidden>
+  <div class="showcase-rail" id="showcaseRail" aria-label="Tiến độ trình bày"></div>
+  <div class="showcase-sections" id="showcaseSections"></div>
+  <div class="showcase-controls">
+    <button class="showcase-control" id="showcasePrev" type="button">← Phần trước</button>
+    <span class="showcase-control-hint">Dùng ← → để chuyển phần</span>
+    <button class="showcase-control showcase-control-primary" id="showcaseNext" type="button">Tiếp theo →</button>
+  </div>
+  <p class="showcase-status" id="showcaseStatus" role="status" aria-live="polite"></p>
+</div>
 </main>
 <div class="overlay" id="editorOverlay">
   <div class="panel">
@@ -152,6 +169,11 @@
           <input type="radio" name="presentation-theme" value="verdelo-inspired">
           <span class="theme-preview theme-preview-verdelo" aria-hidden="true"></span>
           <span><strong>Verdelo Inspired</strong><small>Xanh rừng &amp; mint</small></span>
+        </label>
+        <label class="theme-option">
+          <input type="radio" name="presentation-theme" value="product-showcase">
+          <span class="theme-preview theme-preview-showcase" aria-hidden="true"></span>
+          <span><strong>Theme 3 · Báo giá</strong><small>Editorial · cuộn trình bày</small></span>
         </label>
       </div>
       <p class="theme-status" id="themeStatus" role="status" aria-live="polite"></p>
