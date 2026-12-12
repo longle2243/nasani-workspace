@@ -1,7 +1,7 @@
 const STORE_KEY="webQuoteDataV2";
 const THEME_STORE_KEY="fnbQuotePresentationThemeV1";
 const DATA_FILE="fnb_quote_presentation-3.json";
-const THEMES=["default","verdelo-inspired","product-showcase"];
+const THEMES=["default","verdelo-inspired","product-showcase","cyberpunk-neon"];
 const HOSTING_VAT_MULTIPLIER=1.08;
 let DEFAULTS;
 let data;
